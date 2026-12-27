@@ -71,18 +71,14 @@ def save_preview(out_dir: Path, class_names: list, size: int, per_class: int = 8
     Image.fromarray(np.vstack(rows)).save(out_dir / "preview.png")
 
 
-def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", default=None, help="base output dir (default: this folder)")
-    parser.add_argument("--size", type=int, default=config.IMAGE_SIZE)
-    args = parser.parse_args(argv)
-
+def build(out=None, size: int = config.IMAGE_SIZE) -> dict:
+    """Preprocess all raw images into processed/. Returns the manifest."""
     class_names = config.load_class_names()
-    out_dir = config.output_paths(args.out)["processed"]
-    print(f"{len(class_names)} classes, size {args.size}px -> {out_dir}")
+    out_dir = config.output_paths(out)["processed"]
+    print(f"{len(class_names)} classes, size {size}px -> {out_dir}")
 
     manifest = {
-        "image_size": args.size,
+        "image_size": size,
         "format": "uint8, black doodle on white background (255 = background)",
         "margin": config.MARGIN,
         "ink_threshold": config.INK_THRESHOLD,
@@ -90,12 +86,21 @@ def main(argv=None) -> None:
         "splits": {},
     }
     for name, raw_dir in SPLITS.items():
-        manifest["splits"][name] = build_split(name, raw_dir, class_names, out_dir, args.size)
+        manifest["splits"][name] = build_split(name, raw_dir, class_names, out_dir, size)
 
     config.save_json(manifest, out_dir / "manifest.json")
-    save_preview(out_dir, class_names, args.size)
+    save_preview(out_dir, class_names, size)
     total = sum(len(v) for v in manifest["splits"]["train"].values())
     print(f"Done: {total} training images. Preview: {out_dir / 'preview.png'}")
+    return manifest
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", default=None, help="base output dir (default: this folder)")
+    parser.add_argument("--size", type=int, default=config.IMAGE_SIZE)
+    args = parser.parse_args(argv)
+    build(args.out, args.size)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ export default function RightNavbar(props) {
 
     const pickAColor = useRef(null);
 
-    const { tool, penColor, textColor, setPenColor, setTextColor, setTextSize, setTextFont, setText, doodleClassificationInProgress, setDoodleClassificationInProgress } = useContext(DrawContext);
+    const { tool, penColor, textColor, setPenColor, setTextColor, setTextSize, setTextFont, setText, doodleClassificationInProgress, setDoodleClassificationInProgress, classifyingDoodle, doodlePredictions } = useContext(DrawContext);
 
     const [inputPenColor, setInputPenColor] = useState("#000000");
     const [inputTextColor, setInputTextColor] = useState("#000000");
@@ -186,7 +186,25 @@ export default function RightNavbar(props) {
                 :
                 <div>
                     <button className="action-button" onClick={()=>setDoodleClassificationInProgress(false)}>Back</button>
-                    <div>the results of doodle classification</div>
+                    {
+                        classifyingDoodle ?
+                        <p style={{fontSize: "14px", marginTop: "12px"}}>Classifying your doodle...</p>
+                        :
+                        doodlePredictions.length!==0
+                        &&
+                        <div style={{marginTop: "12px"}}>
+                            <p style={{fontSize: "14px"}}>It looks like: <b>{doodlePredictions[0].label}</b> ({(doodlePredictions[0].probability*100).toFixed(1)}%)</p>
+                            <p style={{fontSize: "13px", marginTop: "10px"}}><b>Top guesses</b></p>
+                            {
+                                doodlePredictions.map((prediction, index)=>{
+                                    return <div key={prediction.label} className="flex justify-between" style={{fontSize: "13px", marginTop: "4px"}}>
+                                        <span>{index+1}. {prediction.label}</span>
+                                        <span>{(prediction.probability*100).toFixed(1)}%</span>
+                                    </div>
+                                })
+                            }
+                        </div>
+                    }
                 </div>
             }
         </div>

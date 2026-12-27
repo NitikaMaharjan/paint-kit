@@ -74,14 +74,14 @@ def format_report(title: str, m: dict, class_names: list) -> str:
 
 
 def plot_confusion_matrix(cm, class_names: list, title: str, path: Path) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    # matplotlib's object API (no pyplot): works in scripts and notebooks alike.
+    from matplotlib.figure import Figure
 
     cm = np.asarray(cm)
     n = len(class_names)
     size = max(5, 0.35 * n + 3)
-    fig, ax = plt.subplots(figsize=(size, size))
+    fig = Figure(figsize=(size, size))
+    ax = fig.add_subplot(1, 1, 1)
     ax.imshow(cm, cmap="Blues")
     ax.set_xticks(range(n))
     ax.set_xticklabels(class_names, rotation=90 if n > 10 else 45, ha="right")
@@ -97,7 +97,6 @@ def plot_confusion_matrix(cm, class_names: list, title: str, path: Path) -> None
                         color="white" if cm[i, j] > cm.max() / 2 else "black")
     fig.tight_layout()
     fig.savefig(path, dpi=120)
-    plt.close(fig)
 
 
 def evaluate_split(model, dataset, y_true, class_names: list, split_name: str, reports_dir: Path,

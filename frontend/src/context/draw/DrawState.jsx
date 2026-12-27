@@ -2,6 +2,7 @@ import { useContext, useState, useRef } from "react";
 import AlertContext from "../alert/AlertContext";
 import ConfirmContext from "../confirm/ConfirmContext";
 import DrawContext from "./DrawContext";
+import { classifyCanvas } from "../../doodle/doodleClassifier";
 
 export default function DrawState(props) {
 
@@ -26,6 +27,8 @@ export default function DrawState(props) {
   const [fetchedDrawings, setFetchedDrawings] = useState([]);
   const [colorOpacity, setColorOpacity] = useState(255);
   const [doodleClassificationInProgress, setDoodleClassificationInProgress] = useState(false);
+  const [classifyingDoodle, setClassifyingDoodle] = useState(false);
+  const [doodlePredictions, setDoodlePredictions] = useState([]); // [{label, probability}] best guess first
 
   const handleMouseDown = (e) => {
     const canvas = canvasRef.current;
@@ -531,12 +534,32 @@ export default function DrawState(props) {
     }
   }
 
-  const handleDoodleClassification = () => {
+  const handleDoodleClassification = async() => {
+    if(classifyingDoodle){
+      return;
+    }
     setDoodleClassificationInProgress(true);
+    setClassifyingDoodle(true);
+    setDoodlePredictions([]);
+    try{
+      // runs in the browser with TensorFlow.js, see src/doodle/doodleClassifier.js
+      const result = await classifyCanvas(canvasRef.current, 5);
+      if(result.isBlank){
+        setDoodleClassificationInProgress(false);
+        showAlert("Warning", "Please draw a doodle first!");
+      }else{
+        setDoodlePredictions(result.predictions);
+      }
+    }catch{
+      setDoodleClassificationInProgress(false);
+      showAlert("Error", "Failed to classify doodle. Please try again!");
+    }finally{
+      setClassifyingDoodle(false);
+    }
   }
 
   return (
-    <DrawContext.Provider value={{ canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, setTool, tool, penColor, textColor, setPenColor, setTextColor, handleClearCanvas, handleUndo, handleRedo, fetchDrawing, fetchedDrawings, setPenStrokeWidth, setEraserStrokeWidth, handleExport, setTextSize, setTextFont, setText, setColorOpacity, undoStack, redoStack, handleDoodleClassification, doodleClassificationInProgress, setDoodleClassificationInProgress }}>
+    <DrawContext.Provider value={{ canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, setTool, tool, penColor, textColor, setPenColor, setTextColor, handleClearCanvas, handleUndo, handleRedo, fetchDrawing, fetchedDrawings, setPenStrokeWidth, setEraserStrokeWidth, handleExport, setTextSize, setTextFont, setText, setColorOpacity, undoStack, redoStack, handleDoodleClassification, doodleClassificationInProgress, setDoodleClassificationInProgress, classifyingDoodle, doodlePredictions }}>
       {props.children}
     </DrawContext.Provider>
   );

@@ -7,7 +7,9 @@ Design (kept deliberately small - ~100 images per class):
     the augmentation layers below, and the network "looks at" the ink.
   * augmentation layers (only active in training): flip, small rotation,
     shift and zoom - plausible variations of how people draw.
-  * 5 conv blocks (Conv -> BatchNorm -> ReLU -> MaxPool): 128 -> 4 px
+  * 6 conv blocks (Conv -> BatchNorm -> ReLU -> MaxPool): 255 -> 3 px.
+    The 6th block (vs 5 at 128px) keeps each final feature "seeing" most of
+    the doodle now that the input has twice the resolution.
   * GlobalAveragePooling instead of Flatten: far fewer parameters, less overfitting
   * Dropout + light L2 weight decay
 Only built-in Keras layers are used, so the saved .keras file loads without
@@ -22,7 +24,7 @@ from tensorflow import keras
 
 layers = keras.layers
 
-FILTERS = (32, 48, 64, 96, 128)
+FILTERS = (32, 48, 64, 96, 128, 160)
 
 
 def _conv_block(x, filters: int, l2: float, name: str):

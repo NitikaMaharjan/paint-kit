@@ -17,7 +17,7 @@ CLASS_NAMES_FILE = ROOT / "class_names.txt"  # defines class order / label ids
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp")
 
 # ---- Preprocessing ----
-IMAGE_SIZE = 128        # network input resolution (source images are ~254px)
+IMAGE_SIZE = 255        # network input resolution (source PNGs are 254x254)
 MARGIN = 0.10           # white border added around the cropped doodle (fraction of its size)
 INK_THRESHOLD = 20      # 0-255; pixels darker than (255 - this) count as ink when cropping
 
@@ -26,13 +26,18 @@ SEED = 42
 VAL_FRACTION = 0.15
 TEST_FRACTION = 0.15
 BATCH_SIZE = 32
-MAX_EPOCHS = 80
+MAX_EPOCHS = 50
 LEARNING_RATE = 1e-3
-EARLY_STOP_PATIENCE = 15
+EARLY_STOP_PATIENCE = 12
+LR_PATIENCE = 5         # epochs without val_loss improvement before halving the learning rate
 LABEL_SMOOTHING = 0.1
 THICKEN_PROB = 0.5      # probability of randomly thickening strokes during training
 
 MODEL_FILENAME = "doodle_classifier_255.keras"
+
+# The web app loads the model from here (TensorFlow.js format, see export_tfjs.py).
+# Vite serves frontend/public/ at the site root -> /doodle-classifier/model.json
+FRONTEND_MODEL_DIR = ROOT.parent.parent / "frontend" / "public" / "doodle-classifier"
 
 
 def output_paths(out_dir: Path | str | None = None) -> dict:

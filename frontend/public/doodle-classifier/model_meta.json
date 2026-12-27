@@ -1,0 +1,7 @@
+{
+  "image_size": 128,
+  "margin": 0.1,
+  "ink_threshold": 20,
+  "num_classes": 70,
+  "input": "black doodle on white background, float32 0-255, shape [1, size, size, 1]"
+}
