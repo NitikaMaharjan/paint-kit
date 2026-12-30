@@ -5,13 +5,14 @@ export default function CanvasItem(props) {
 
     const canvasItemRef = useRef(null);
 
-    const { canvasRef, undoStack, redoStack } = useContext(DrawContext);
+    const { canvasRef, undoStack, redoStack, resetDoodleClassification } = useContext(DrawContext);
 
     const [imageUrl, setImageUrl] = useState(null);
 
     const handleDrawFromHere = () => {
         if (!imageUrl) return;
         props.setShowUndoRedoHistoryModal(false);
+        resetDoodleClassification();
 
         undoStack.current = [];
         redoStack.current = [];

@@ -51,6 +51,35 @@ export default function ColorPaletteState(props) {
         }
     }
 
+    // returns true when the color palette was saved to the signed in user's palettes
+    const saveUserColorPalette = async(color_palette_name, colors) => {
+        try{
+            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/colorpalette/savecolorpalette`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    by_admin: false,
+                    user_id: localStorage.getItem("user_id"),
+                    color_palette_name: color_palette_name,
+                    colors: colors
+                })
+            });
+            const json = await response.json();
+
+            if(json.success){
+                showAlert("Success", "Your color palette looks awesome. It has been saved successfully!");
+                await fetchUserColorPalette();
+                return true;
+            }
+            showAlert("Error", json.errors ? json.errors.map(err => err.msg).join("\n")+"\nPlease try again!" : json.error);
+        }catch{
+            showAlert("Error", "Network error. Please check your connection or try again later!");
+        }
+        return false;
+    }
+
     const handleDeleteColorPalette = async(palette_id) => {
         let ans = await showConfirm("Delete color palette");
         if(ans){
@@ -81,7 +110,7 @@ export default function ColorPaletteState(props) {
     }
 
     return (
-        <ColorPaletteContext.Provider value={{ userColorPalettes, fetchUserColorPalette, adminColorPalettes, fetchAdminColorPalette, handleDeleteColorPalette }}>
+        <ColorPaletteContext.Provider value={{ userColorPalettes, fetchUserColorPalette, adminColorPalettes, fetchAdminColorPalette, saveUserColorPalette, handleDeleteColorPalette }}>
             {props.children}
         </ColorPaletteContext.Provider>
     );

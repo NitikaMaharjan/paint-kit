@@ -65,6 +65,13 @@ python predict.py path/to/drawing.png     # classify image files
 No code changes are needed, in Python or in the frontend. The web app reads the class list
 and image size from the exported `class_names.json` / `model_meta.json`.
 
+## Recommended color palettes
+
+`colorpalettes/<Class>/<Class>.jpg` (or `.jpeg`) is the image behind the 12 colors shown under each guess.
+The folder names must match `class_names.txt`; upper and lower case don't matter. The web app reads
+the images from this folder (`frontend/src/doodle/doodlePalette.js`), so commit it, and add an image when
+you add a class. A class without an image is still guessed, just without a palette.
+
 ## Settings (`config.py`)
 
 | Setting | Value | Notes |

@@ -15,7 +15,7 @@ export default function UserTopNavbar(props) {
 
     const { showAlert } = useContext(AlertContext);
     const { showConfirm } = useContext(ConfirmContext);
-    const { canvasRef, handleClearCanvas, handleExport, undoStack } = useContext(DrawContext);
+    const { canvasRef, handleClearCanvas, handleExport, undoStack, resetDoodleClassification } = useContext(DrawContext);
 
     const [showSettingDropDown, setShowSettingDropDown] = useState(false);
     const [showDrawingDropDown, setShowDrawingDropDown] = useState(false);
@@ -73,6 +73,7 @@ export default function UserTopNavbar(props) {
         img.src = imageUrl;
 
         img.onload = () => {
+            resetDoodleClassification();
             const imgAspect = img.width / img.height;
             const canvasAspect = canvas.width / canvas.height;
 

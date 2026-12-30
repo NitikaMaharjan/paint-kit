@@ -1,11 +1,17 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useLayoutEffect } from "react";
 import DrawContext from "../../context/draw/DrawContext";
 import CursorContext from "../../context/cursor/CursorContext";
 
 export default function Canvas(props) {
 
-    const { canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, undoStack, redoStack } = useContext(DrawContext);
+    const { canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, undoStack, redoStack, resetDoodleClassification } = useContext(DrawContext);
     const { handleCanvasEnter, handleCanvasLeave } = useContext(CursorContext);
+
+    // every page starts with the original right navbar, layout effect so that old results never flash
+    useLayoutEffect(() => {
+        resetDoodleClassification();
+        // eslint-disable-next-line
+    }, []);
 
     useEffect(() => {
         if(props.url===""){

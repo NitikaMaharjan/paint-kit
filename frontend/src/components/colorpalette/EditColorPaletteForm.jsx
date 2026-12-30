@@ -74,7 +74,7 @@ export default function EditColorPaletteForm(props) {
     }
 
     const validateInputValue = () => {
-        const colorPaletteNameRegex = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
+        const colorPaletteNameRegex = /^[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)*$/; // hyphen for the doodle palette "T-shirt"
 
         let trimmed_color_palette_name = inputValue.color_palette_name.trim();
 
@@ -94,7 +94,7 @@ export default function EditColorPaletteForm(props) {
         }
         
         if(!colorPaletteNameRegex.test(trimmed_color_palette_name)){
-            showAlert("Warning", "Color palette name can only contain letters, numbers and single consecutive space!");
+            showAlert("Warning", "Color palette name can only contain letters, numbers and single consecutive space or hyphen!");
             return false;
         }
         

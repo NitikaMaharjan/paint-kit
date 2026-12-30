@@ -3,6 +3,8 @@ import AlertContext from "../alert/AlertContext";
 import ConfirmContext from "../confirm/ConfirmContext";
 import DrawContext from "./DrawContext";
 import { classifyCanvas } from "../../doodle/doodleClassifier";
+import { getDoodlePalette } from "../../doodle/doodlePalette";
+import { inspectCanvas } from "../../doodle/inspectCanvas";
 
 export default function DrawState(props) {
 
@@ -11,6 +13,7 @@ export default function DrawState(props) {
   const redoStack = useRef([]);
   const BeforeShapeCanvasStateImageDataRef = useRef(null);
   const shapeStartPointRef = useRef(null);
+  const classificationIdRef = useRef(0); // increases with every classification and reset
 
   const { showAlert } = useContext(AlertContext);
   const { showConfirm } = useContext(ConfirmContext);
@@ -28,9 +31,10 @@ export default function DrawState(props) {
   const [colorOpacity, setColorOpacity] = useState(255);
   const [doodleClassificationInProgress, setDoodleClassificationInProgress] = useState(false);
   const [classifyingDoodle, setClassifyingDoodle] = useState(false);
-  const [doodlePredictions, setDoodlePredictions] = useState([]); // [{label, probability}] best guess first
+  const [doodlePredictions, setDoodlePredictions] = useState([]); // [{label, probability, colors}] best guess first
 
   const handleMouseDown = (e) => {
+    resetDoodleClassification();
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -474,6 +478,7 @@ export default function DrawState(props) {
   const handleClearCanvas = async() => {
     let ans = await showConfirm("Clear canvas");
     if(ans){
+      resetDoodleClassification();
       undoStack.current = [];
       redoStack.current = [];
       const canvas = canvasRef.current;
@@ -485,6 +490,7 @@ export default function DrawState(props) {
   }
 
   const handleUndo = () => {
+    resetDoodleClassification();
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if(undoStack.current.length>0){
@@ -495,6 +501,7 @@ export default function DrawState(props) {
   }
 
   const handleRedo = () => {
+    resetDoodleClassification();
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if(redoStack.current.length>0){
@@ -534,32 +541,50 @@ export default function DrawState(props) {
     }
   }
 
+  // shows the original right navbar again and drops a classification that is still running
+  const resetDoodleClassification = () => {
+    classificationIdRef.current++;
+    setDoodleClassificationInProgress(false);
+    setClassifyingDoodle(false);
+    setDoodlePredictions([]);
+  }
+
   const handleDoodleClassification = async() => {
     if(classifyingDoodle){
       return;
     }
+
+    // checked before the right navbar changes, so it doesn't flicker when there is nothing to classify
+    const canvasState = inspectCanvas(canvasRef.current);
+    if(canvasState!=="ok"){
+      resetDoodleClassification();
+      showAlert("Warning", canvasState==="blank"?"Please draw a doodle first!":"The doodle must be black and white to classify!");
+      return;
+    }
+
+    const classificationId = ++classificationIdRef.current;
     setDoodleClassificationInProgress(true);
     setClassifyingDoodle(true);
     setDoodlePredictions([]);
     try{
       // runs in the browser with TensorFlow.js, see src/doodle/doodleClassifier.js
-      const result = await classifyCanvas(canvasRef.current, 5);
-      if(result.isBlank){
-        setDoodleClassificationInProgress(false);
-        showAlert("Warning", "Please draw a doodle first!");
-      }else{
-        setDoodlePredictions(result.predictions);
+      const { predictions } = await classifyCanvas(canvasRef.current, 5);
+      const predictionsWithColors = await Promise.all(predictions.map(async(prediction) => ({ ...prediction, colors: await getDoodlePalette(prediction.label) })));
+      if(classificationId!==classificationIdRef.current){
+        return; // the user changed something in the meantime
       }
-    }catch{
-      setDoodleClassificationInProgress(false);
-      showAlert("Error", "Failed to classify doodle. Please try again!");
-    }finally{
+      setDoodlePredictions(predictionsWithColors);
       setClassifyingDoodle(false);
+    }catch{
+      if(classificationId===classificationIdRef.current){
+        resetDoodleClassification();
+        showAlert("Error", "Failed to classify doodle. Please try again!");
+      }
     }
   }
 
   return (
-    <DrawContext.Provider value={{ canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, setTool, tool, penColor, textColor, setPenColor, setTextColor, handleClearCanvas, handleUndo, handleRedo, fetchDrawing, fetchedDrawings, setPenStrokeWidth, setEraserStrokeWidth, handleExport, setTextSize, setTextFont, setText, setColorOpacity, undoStack, redoStack, handleDoodleClassification, doodleClassificationInProgress, setDoodleClassificationInProgress, classifyingDoodle, doodlePredictions }}>
+    <DrawContext.Provider value={{ canvasRef, handleMouseDown, handleMouseMove, handleMouseUp, setTool, tool, penColor, textColor, setPenColor, setTextColor, handleClearCanvas, handleUndo, handleRedo, fetchDrawing, fetchedDrawings, setPenStrokeWidth, setEraserStrokeWidth, handleExport, setTextSize, setTextFont, setText, setColorOpacity, undoStack, redoStack, handleDoodleClassification, doodleClassificationInProgress, resetDoodleClassification, classifyingDoodle, doodlePredictions }}>
       {props.children}
     </DrawContext.Provider>
   );

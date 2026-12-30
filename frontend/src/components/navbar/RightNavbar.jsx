@@ -1,12 +1,14 @@
 import { useContext, useEffect, useState, useRef } from "react";
 import DrawContext from "../../context/draw/DrawContext";
 import UserViewColorPalette from "../colorpalette/UserViewColorPalette";
+import DoodleColorPaletteItem from "../colorpalette/DoodleColorPaletteItem";
 
 export default function RightNavbar(props) {
 
     const pickAColor = useRef(null);
+    const guessesScrollRef = useRef(null);
 
-    const { tool, penColor, textColor, setPenColor, setTextColor, setTextSize, setTextFont, setText, doodleClassificationInProgress, setDoodleClassificationInProgress, classifyingDoodle, doodlePredictions } = useContext(DrawContext);
+    const { tool, penColor, textColor, setPenColor, setTextColor, setTextSize, setTextFont, setText, doodleClassificationInProgress, resetDoodleClassification, classifyingDoodle, doodlePredictions } = useContext(DrawContext);
 
     const [inputPenColor, setInputPenColor] = useState("#000000");
     const [inputTextColor, setInputTextColor] = useState("#000000");
@@ -17,6 +19,7 @@ export default function RightNavbar(props) {
         color_palette_name: "",
         colors: ""
     });
+    const [guessesYScroll, setGuessesYScroll] = useState(false);
 
     const handleInputPenColor = (e) => {
         if(props.checkUserSignedIn()){
@@ -62,9 +65,18 @@ export default function RightNavbar(props) {
         document.getElementById(type+"-input-bar").style.borderColor = "rgba(0, 0, 0, 0.3)";
     }
 
+    const guessesScrollToTop = () => {
+        guessesScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     const clearInput = () => {
         setInputText("");
     }
+
+    // the list starts at the top for every new classification
+    useEffect(() => {
+        setGuessesYScroll(false);
+    }, [doodlePredictions]);
 
     useEffect(() => {
       setPenColor(inputPenColor); 
@@ -184,26 +196,28 @@ export default function RightNavbar(props) {
                     </div>
                 </>
                 :
-                <div>
-                    <button className="action-button" onClick={()=>setDoodleClassificationInProgress(false)}>Back</button>
+                <div className="flex flex-col" style={{height: "100%"}}>
+                    <div>
+                        <button className="action-button" onClick={resetDoodleClassification}>Back</button>
+                    </div>
                     {
                         classifyingDoodle ?
                         <p style={{fontSize: "14px", marginTop: "12px"}}>Classifying your doodle...</p>
                         :
                         doodlePredictions.length!==0
                         &&
-                        <div style={{marginTop: "12px"}}>
-                            <p style={{fontSize: "14px"}}>It looks like: <b>{doodlePredictions[0].label}</b> ({(doodlePredictions[0].probability*100).toFixed(1)}%)</p>
-                            <p style={{fontSize: "13px", marginTop: "10px"}}><b>Top guesses</b></p>
-                            {
-                                doodlePredictions.map((prediction, index)=>{
-                                    return <div key={prediction.label} className="flex justify-between" style={{fontSize: "13px", marginTop: "4px"}}>
-                                        <span>{index+1}. {prediction.label}</span>
-                                        <span>{(prediction.probability*100).toFixed(1)}%</span>
-                                    </div>
-                                })
-                            }
-                        </div>
+                        <>
+                            <p style={{fontSize: "14px", marginTop: "12px"}}>It looks like: <b>{doodlePredictions[0].label}</b> ({(doodlePredictions[0].probability*100).toFixed(1)}%)</p>
+                            <p style={{fontSize: "13px", margin: "10px 0px 8px 0px"}}><b>Top guesses with recommended colors</b></p>
+                            <div ref={guessesScrollRef} className="flex flex-col items-center gap-3" style={{flex: "1", minHeight: "0px", paddingBottom: "42px", overflowY: "auto", scrollbarGutter: "stable"}} onScroll={()=>{setGuessesYScroll(guessesScrollRef.current.scrollTop > 0)}}>
+                                {
+                                    doodlePredictions.map((prediction, index)=>{
+                                        return <DoodleColorPaletteItem key={prediction.label} rank={index+1} label={prediction.label} probability={prediction.probability} colors={prediction.colors} setColorPaletteInUse={setColorPaletteInUse}/>
+                                    })
+                                }
+                                <button className={`up-scroll-button${guessesYScroll?"-show":""}`} onClick={guessesScrollToTop} style={{bottom: "22px", right: "34px"}}><img src="/up-arrow.png" alt="up arrow icon" style={{height: "14px", width: "14px"}}/></button>
+                            </div>
+                        </>
                     }
                 </div>
             }
